@@ -1,0 +1,248 @@
+{
+  "info": {
+    "name": "ReachInbox Email Onebox API",
+    "description": "Complete API collection for ReachInbox email aggregator with AI categorization and RAG",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3000/api",
+      "type": "string"
+    },
+    {
+      "key": "message_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health & Status",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": ["{{base_url}}"],
+              "path": ["health"]
+            }
+          }
+        },
+        {
+          "name": "Get Statistics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/stats",
+              "host": ["{{base_url}}"],
+              "path": ["stats"]
+            }
+          }
+        },
+        {
+          "name": "List Accounts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/accounts",
+              "host": ["{{base_url}}"],
+              "path": ["accounts"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Email Search & Retrieval",
+      "item": [
+        {
+          "name": "Get All Emails",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/emails?size=20",
+              "host": ["{{base_url}}"],
+              "path": ["emails"],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search Emails by Query",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/emails?query=interview&size=10",
+              "host": ["{{base_url}}"],
+              "path": ["emails"],
+              "query": [
+                {
+                  "key": "query",
+                  "value": "interview"
+                },
+                {
+                  "key": "size",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter by Category - Interested",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/emails?category=Interested",
+              "host": ["{{base_url}}"],
+              "path": ["emails"],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "Interested"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter by Account",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/emails?account=account-1",
+              "host": ["{{base_url}}"],
+              "path": ["emails"],
+              "query": [
+                {
+                  "key": "account",
+                  "value": "account-1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Email by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/emails/{{message_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["emails", "{{message_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "AI Operations",
+      "item": [
+        {
+          "name": "Recategorize Email with AI",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/emails/{{message_id}}/recategorize",
+              "host": ["{{base_url}}"],
+              "path": ["emails", "{{message_id}}", "recategorize"]
+            }
+          }
+        },
+        {
+          "name": "Get AI Reply Suggestion (RAG)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/emails/{{message_id}}/suggest-reply",
+              "host": ["{{base_url}}"],
+              "path": ["emails", "{{message_id}}", "suggest-reply"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Email Management",
+      "item": [
+        {
+          "name": "Update Email Category",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"Interested\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/emails/{{message_id}}/category",
+              "host": ["{{base_url}}"],
+              "path": ["emails", "{{message_id}}", "category"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Combined Tests",
+      "item": [
+        {
+          "name": "Full Workflow Test",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/emails?size=5",
+              "host": ["{{base_url}}"],
+              "path": ["emails"],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Save first email ID for subsequent tests",
+                  "const response = pm.response.json();",
+                  "if (response.data && response.data.length > 0) {",
+                  "    pm.collectionVariables.set('message_id', response.data[0].messageId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

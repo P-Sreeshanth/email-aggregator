@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ReachInbox - Email Onebox</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f7fa;
+            color: #2c3e50;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            background: white;
+            padding: 20px 40px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: #3498db;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #7f8c8d;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        input, select, button {
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        select {
+            min-width: 150px;
+        }
+
+        button {
+            background: #3498db;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #2980b9;
+        }
+
+        button.secondary {
+            background: #95a5a6;
+        }
+
+        button.secondary:hover {
+            background: #7f8c8d;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .stat-card h3 {
+            color: #7f8c8d;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .stat-card .value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .email-list {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .email-item {
+            padding: 20px;
+            border-bottom: 1px solid #ecf0f1;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .email-item:hover {
+            background: #f8f9fa;
+        }
+
+        .email-item:last-child {
+            border-bottom: none;
+        }
+
+        .email-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+
+        .email-from {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .email-date {
+            color: #95a5a6;
+            font-size: 12px;
+        }
+
+        .email-subject {
+            font-size: 16px;
+            margin-bottom: 8px;
+            color: #34495e;
+        }
+
+        .email-preview {
+            color: #7f8c8d;
+            font-size: 14px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+
+        .email-meta {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .badge {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .badge.interested { background: #d4edda; color: #155724; }
+        .badge.meeting-booked { background: #d1ecf1; color: #0c5460; }
+        .badge.not-interested { background: #f8d7da; color: #721c24; }
+        .badge.spam { background: #fff3cd; color: #856404; }
+        .badge.out-of-office { background: #e2e3e5; color: #383d41; }
+        .badge.uncategorized { background: #f0f0f0; color: #666; }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #7f8c8d;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 60px 20px;
+            color: #95a5a6;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 8px;
+            max-width: 800px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 30px;
+        }
+
+        .modal-header {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #ecf0f1;
+        }
+
+        .modal-actions {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .reply-box {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            border-left: 3px solid #3498db;
+            margin-top: 15px;
+        }
+
+        .reply-box h4 {
+            margin-bottom: 10px;
+            color: #3498db;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>📧 ReachInbox Email Onebox</h1>
+        <div class="subtitle">AI-Powered Email Management System</div>
+    </header>
+
+    <div class="container">
+        <div class="stats" id="stats">
+            <div class="stat-card">
+                <h3>Total Emails</h3>
+                <div class="value" id="stat-total">-</div>
+            </div>
+            <div class="stat-card">
+                <h3>Interested</h3>
+                <div class="value" id="stat-interested">-</div>
+            </div>
+            <div class="stat-card">
+                <h3>Meeting Booked</h3>
+                <div class="value" id="stat-meeting">-</div>
+            </div>
+            <div class="stat-card">
+                <h3>Spam</h3>
+                <div class="value" id="stat-spam">-</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <input type="text" id="searchInput" placeholder="Search emails by subject, sender, or content...">
+            <select id="accountFilter">
+                <option value="">All Accounts</option>
+            </select>
+            <select id="categoryFilter">
+                <option value="">All Categories</option>
+                <option value="Interested">Interested</option>
+                <option value="Meeting Booked">Meeting Booked</option>
+                <option value="Not Interested">Not Interested</option>
+                <option value="Spam">Spam</option>
+                <option value="Out of Office">Out of Office</option>
+                <option value="Uncategorized">Uncategorized</option>
+            </select>
+            <button onclick="searchEmails()">🔍 Search</button>
+            <button class="secondary" onclick="loadStats()">📊 Refresh Stats</button>
+        </div>
+
+        <div class="email-list" id="emailList">
+            <div class="loading">Loading emails...</div>
+        </div>
+    </div>
+
+    <div class="modal" id="emailModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="modalSubject"></h2>
+                <div style="color: #7f8c8d; margin-top: 5px;">
+                    <strong>From:</strong> <span id="modalFrom"></span><br>
+                    <strong>Date:</strong> <span id="modalDate"></span><br>
+                    <strong>Category:</strong> <span id="modalCategory" class="badge"></span>
+                </div>
+            </div>
+            <div id="modalBody" style="line-height: 1.6;"></div>
+            <div class="reply-box" id="suggestedReply" style="display: none;">
+                <h4>💡 AI Suggested Reply</h4>
+                <div id="replyText"></div>
+            </div>
+            <div class="modal-actions">
+                <button onclick="getSuggestedReply()">✨ Get AI Reply</button>
+                <button onclick="recategorize()">🔄 Recategorize</button>
+                <button class="secondary" onclick="closeModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:3000/api';
+        let currentEmailId = null;
+
+        // Load initial data
+        window.onload = async () => {
+            await loadAccounts();
+            await loadStats();
+            await searchEmails();
+        };
+
+        async function loadAccounts() {
+            try {
+                const response = await fetch(`${API_BASE}/accounts`);
+                const data = await response.json();
+                
+                const select = document.getElementById('accountFilter');
+                data.data.forEach(account => {
+                    const option = document.createElement('option');
+                    option.value = account.id;
+                    option.textContent = account.email;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Failed to load accounts:', error);
+            }
+        }
+
+        async function loadStats() {
+            try {
+                const response = await fetch(`${API_BASE}/stats`);
+                const data = await response.json();
+                
+                document.getElementById('stat-total').textContent = data.data.total;
+                document.getElementById('stat-interested').textContent = data.data.byCategory['Interested'] || 0;
+                document.getElementById('stat-meeting').textContent = data.data.byCategory['Meeting Booked'] || 0;
+                document.getElementById('stat-spam').textContent = data.data.byCategory['Spam'] || 0;
+            } catch (error) {
+                console.error('Failed to load stats:', error);
+            }
+        }
+
+        async function searchEmails() {
+            const query = document.getElementById('searchInput').value;
+            const account = document.getElementById('accountFilter').value;
+            const category = document.getElementById('categoryFilter').value;
+
+            const params = new URLSearchParams();
+            if (query) params.append('query', query);
+            if (account) params.append('account', account);
+            if (category) params.append('category', category);
+
+            const emailList = document.getElementById('emailList');
+            emailList.innerHTML = '<div class="loading">Searching...</div>';
+
+            try {
+                const response = await fetch(`${API_BASE}/emails?${params.toString()}`);
+                const data = await response.json();
+
+                if (data.data.length === 0) {
+                    emailList.innerHTML = '<div class="empty">No emails found</div>';
+                    return;
+                }
+
+                emailList.innerHTML = data.data.map(email => `
+                    <div class="email-item" onclick="openEmail('${email.messageId}')">
+                        <div class="email-header">
+                            <div class="email-from">${escapeHtml(email.from)}</div>
+                            <div class="email-date">${new Date(email.receivedDate).toLocaleDateString()}</div>
+                        </div>
+                        <div class="email-subject">${escapeHtml(email.subject)}</div>
+                        <div class="email-preview">${escapeHtml(email.body.substring(0, 150))}...</div>
+                        <div class="email-meta">
+                            <span class="badge ${getCategoryClass(email.aiCategory)}">${email.aiCategory || 'Uncategorized'}</span>
+                            <span class="badge" style="background: #e3f2fd; color: #1565c0;">${email.accountId}</span>
+                        </div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Failed to search emails:', error);
+                emailList.innerHTML = '<div class="empty">Failed to load emails</div>';
+            }
+        }
+
+        async function openEmail(messageId) {
+            currentEmailId = messageId;
+            
+            try {
+                const response = await fetch(`${API_BASE}/emails/${messageId}`);
+                const data = await response.json();
+                const email = data.data;
+
+                document.getElementById('modalSubject').textContent = email.subject;
+                document.getElementById('modalFrom').textContent = email.from;
+                document.getElementById('modalDate').textContent = new Date(email.receivedDate).toLocaleString();
+                document.getElementById('modalBody').textContent = email.body;
+                
+                const categoryBadge = document.getElementById('modalCategory');
+                categoryBadge.textContent = email.aiCategory || 'Uncategorized';
+                categoryBadge.className = 'badge ' + getCategoryClass(email.aiCategory);
+
+                document.getElementById('suggestedReply').style.display = 'none';
+                document.getElementById('emailModal').classList.add('active');
+            } catch (error) {
+                console.error('Failed to load email:', error);
+                alert('Failed to load email');
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('emailModal').classList.remove('active');
+            currentEmailId = null;
+        }
+
+        async function getSuggestedReply() {
+            if (!currentEmailId) return;
+
+            const replyBox = document.getElementById('suggestedReply');
+            const replyText = document.getElementById('replyText');
+            
+            replyBox.style.display = 'block';
+            replyText.textContent = 'Generating AI reply...';
+
+            try {
+                const response = await fetch(`${API_BASE}/emails/${currentEmailId}/suggest-reply`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+
+                replyText.textContent = data.data.suggestedReply;
+            } catch (error) {
+                console.error('Failed to get reply suggestion:', error);
+                replyText.textContent = 'Failed to generate reply';
+            }
+        }
+
+        async function recategorize() {
+            if (!currentEmailId) return;
+
+            try {
+                const response = await fetch(`${API_BASE}/emails/${currentEmailId}/recategorize`, {
+                    method: 'POST'
+                });
+                const data = await response.json();
+
+                alert(`Email recategorized as: ${data.data.category}`);
+                closeModal();
+                await loadStats();
+                await searchEmails();
+            } catch (error) {
+                console.error('Failed to recategorize:', error);
+                alert('Failed to recategorize email');
+            }
+        }
+
+        function getCategoryClass(category) {
+            const map = {
+                'Interested': 'interested',
+                'Meeting Booked': 'meeting-booked',
+                'Not Interested': 'not-interested',
+                'Spam': 'spam',
+                'Out of Office': 'out-of-office',
+                'Uncategorized': 'uncategorized'
+            };
+            return map[category] || 'uncategorized';
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Close modal on outside click
+        document.getElementById('emailModal').addEventListener('click', (e) => {
+            if (e.target.id === 'emailModal') closeModal();
+        });
+
+        // Search on Enter key
+        document.getElementById('searchInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') searchEmails();
+        });
+    </script>
+</body>
+</html>
